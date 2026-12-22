@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="MDM" />
+  <meta name="apple-mobile-web-app-title" content="國軍MDM" />
   <link rel="manifest" href="manifest.json" />
   <title>國軍 MDM</title>
   <style>
@@ -66,7 +66,7 @@
       width: 100%; height: 100%; object-fit: contain; display: block;
     }
 
-    /* 透明熱區與動態時間遮罩 */
+    /* 透明熱區與動態時間遮罩（已精準覆蓋上鎖時間） */
     .hotspot { position: absolute; background: transparent; }
     .hs-menu { top: 2.5%; left: 1%; width: 18%; height: 8%; }
     .hs-lock { top: 49.5%; left: 8%; width: 84%; height: 6%; }
@@ -83,35 +83,13 @@
     .home-page:not(.unlocked) .clock-overlay { top: 45.6%; }
 
     .lock-time-overlay {
-      position: absolute; top: 84.5%; left: 50%; transform: translate(-50%, -50%);
-      width: 80%; text-align: center;
+      position: absolute; top: 88.3%; left: 50%; transform: translate(-50%, -50%);
+      width: 84%; text-align: center;
       font-size: 16px; color: #000; font-variant-numeric: tabular-nums;
-      background: #33d033; padding: 3px 0;
+      background: #33d033; padding: 5px 0;
+      line-height: 1.2;
     }
     .home-page.unlocked .lock-time-overlay { display: none; }
-
-    /* 修改上鎖時間彈窗 */
-    .modal-mask {
-      position: fixed; inset: 0; background: rgba(0,0,0,0.4);
-      z-index: 50; display: none; align-items: center; justify-content: center;
-    }
-    .modal-mask.open { display: flex; }
-    .sheet-card {
-      width: 88%; max-width: 340px; background: #f5f5f5;
-      border-radius: 20px; padding: 18px; color: #000;
-    }
-    .sheet-card h3 { margin: 0 0 12px; font-size: 19px; }
-    .sheet-card input {
-      width: 100%; font-size: 16px; padding: 10px; border-radius: 10px;
-      border: 1px solid #ccc; background: #fff; margin-bottom: 12px;
-      font-variant-numeric: tabular-nums;
-    }
-    .sheet-btns { display: flex; gap: 10px; justify-content: flex-end; }
-    .btn-primary, .btn-cancel {
-      border: none; border-radius: 10px; padding: 10px 16px; font-size: 16px; font-weight: 600;
-    }
-    .btn-primary { background: #147af5; color: #fff; }
-    .btn-cancel { background: #e0e0e0; color: #111; }
 
     /* 紀錄-查詢頁面 */
     .query-page { background: #fff; color: #000; }
@@ -142,7 +120,7 @@
     .date-input {
       flex: 1; border: 1px solid #d0d0d0; border-radius: 6px;
       padding: 9px 10px; font-size: 16px; background: #fff; color: #000;
-      font-variant-numeric: tabular-nums;
+      font-variant-numeric: tabular-nums; text-align: left;
     }
     .query-btn-row { display: flex; justify-content: flex-end; margin-top: 6px; }
     .query-submit {
@@ -156,6 +134,13 @@
     .log-meta { color: #000; font-size: 16px; font-variant-numeric: tabular-nums; margin-bottom: 3px; }
     .empty-msg { padding: 24px; color: #888; font-size: 16px; }
 
+    /* 通用遮罩 */
+    .modal-mask {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.4);
+      z-index: 50; display: none; align-items: center; justify-content: center;
+    }
+    .modal-mask.open { display: flex; }
+
     /* 置中分類卡片彈窗 */
     .cat-modal {
       width: 310px; max-width: 86%; background: rgba(245,245,245,0.97);
@@ -168,6 +153,53 @@
       width: 100%; height: 50px; border-radius: 25px; border: none;
       background: #e0e0e0; color: #000; font-size: 18px; font-weight: 500;
       margin-bottom: 10px; display: block;
+    }
+
+    /* 仿 iOS 原生底部滾輪選擇器（與影片完全一致） */
+    .wheel-mask {
+      position: fixed; inset: 0; background: transparent;
+      z-index: 60; display: none; align-items: flex-end; justify-content: center;
+    }
+    .wheel-mask.open { display: flex; }
+    .wheel-sheet {
+      width: 100%; background: #d5d8de;
+      border-top: 1px solid #c5c8ce;
+      padding-bottom: env(safe-area-inset-bottom);
+      box-shadow: 0 -4px 20px rgba(0,0,0,0.12);
+    }
+    .wheel-toolbar {
+      background: #f2f2f7; border-bottom: 1px solid #d1d1d6;
+      display: flex; justify-content: flex-end; align-items: center;
+      padding: 10px 18px;
+    }
+    .wheel-done {
+      background: none; border: none; color: #007aff;
+      font-size: 17px; font-weight: 600; cursor: pointer; padding: 2px 4px;
+    }
+    .wheel-body {
+      position: relative; height: 216px; display: flex;
+      align-items: center; justify-content: center;
+      background: #eceef2; overflow: hidden;
+    }
+    .wheel-highlight {
+      position: absolute; top: 50%; left: 10px; right: 10px;
+      height: 36px; transform: translateY(-50%);
+      background: rgba(120,120,128,0.14); border-radius: 8px;
+      pointer-events: none;
+    }
+    .wheel-col {
+      height: 100%; overflow-y: scroll; scroll-snap-type: y mandatory;
+      -webkit-overflow-scrolling: touch; scrollbar-width: none;
+      padding: 90px 0; text-align: center;
+    }
+    .wheel-col::-webkit-scrollbar { display: none; }
+    .wheel-col.col-date { flex: 2.2; }
+    .wheel-col.col-ampm { flex: 0.9; }
+    .wheel-col.col-num { flex: 0.7; }
+    .wheel-item {
+      height: 36px; line-height: 36px; font-size: 20px; color: #111;
+      scroll-snap-align: center; font-variant-numeric: tabular-nums;
+      white-space: nowrap;
     }
   </style>
 </head>
@@ -221,10 +253,10 @@
         <div class="home-img-wrap" id="imgWrap">
           <img id="bgImage" src="IMG_7881.jpg" alt="MDM" />
           <div class="hotspot hs-menu" onclick="toggleMenu(true)"></div>
-          <div class="clock-overlay" id="clockText">115/12/22 17:00:00</div>
+          <div class="clock-overlay" id="clockText">115/12/22 17:15:00</div>
           <div class="hotspot hs-lock" onclick="setLockState(true)"></div>
           <div class="hotspot hs-unlock" onclick="setLockState(false)"></div>
-          <div class="lock-time-overlay" id="lockTimeText" onclick="openLockTimeModal()">上鎖時間：115/12/22 17:00:00</div>
+          <div class="lock-time-overlay" id="lockTimeText" onclick="openWheelPicker('lock')">上鎖時間：115/12/22 17:15:00</div>
         </div>
       </div>
     </section>
@@ -251,11 +283,11 @@
         <div class="date-label">請輸入起迄日期查詢：</div>
         <div class="date-row">
           <span>起：</span>
-          <input type="datetime-local" id="startDate" class="date-input" step="1" />
+          <input type="text" id="startDate" class="date-input" readonly onclick="openWheelPicker('start')" />
         </div>
         <div class="date-row">
           <span>迄：</span>
-          <input type="datetime-local" id="endDate" class="date-input" step="1" />
+          <input type="text" id="endDate" class="date-input" readonly onclick="openWheelPicker('end')" />
         </div>
         <div class="query-btn-row">
           <button class="query-submit" onclick="performQuery()">查詢</button>
@@ -264,17 +296,7 @@
       <div class="query-list" id="queryList"></div>
     </section>
 
-    <div class="modal-mask" id="lockTimeModal">
-      <div class="sheet-card">
-        <h3>修改上鎖時間</h3>
-        <input type="datetime-local" id="customLockInput" step="1" />
-        <div class="sheet-btns">
-          <button class="btn-cancel" onclick="setLockNow()">現在時間</button>
-          <button class="btn-primary" onclick="saveLockTime()">完成</button>
-        </div>
-      </div>
-    </div>
-
+    <!-- 置中分類卡片彈窗 -->
     <div class="modal-mask" id="catModal" onclick="if(event.target===this) closeCatModal()">
       <div class="cat-modal">
         <div class="cat-modal-title">提示</div>
@@ -287,13 +309,36 @@
         <button class="cat-pill" onclick="closeCatModal()">取 消</button>
       </div>
     </div>
+
+    <!-- 仿 iOS 原生底部四欄滾輪選擇器 -->
+    <div class="wheel-mask" id="wheelMask" onclick="if(event.target===this) closeWheelPicker()">
+      <div class="wheel-sheet">
+        <div class="wheel-toolbar">
+          <button class="wheel-done" onclick="confirmWheelPicker()">完成</button>
+        </div>
+        <div class="wheel-body">
+          <div class="wheel-highlight"></div>
+          <div class="wheel-col col-date" id="wDate"></div>
+          <div class="wheel-col col-ampm" id="wAmpm"></div>
+          <div class="wheel-col col-num" id="wHour"></div>
+          <div class="wheel-col col-num" id="wMin"></div>
+        </div>
+      </div>
+    </div>
   </div>
 
   <script>
     let isLocked = true;
     let lockDateObj = new Date();
+    let startDateObj = new Date(Date.now() - 7 * 86400000);
+    let endDateObj = new Date();
     let selectedCategory = '全部';
+    let activePickerTarget = null;
     const manualLogs = [];
+
+    const ITEM_H = 36;
+    const wheelDates = [];
+    const weekdays = ['週日','週一','週二','週三','週四','週五','週六'];
 
     function pad(n) { return String(n).padStart(2, '0'); }
     function formatROC(d) {
@@ -303,8 +348,8 @@
     function formatLogDate(d) {
       return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
     }
-    function toInputLocal(d) {
-      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+    function formatSlashDate(d) {
+      return `${d.getFullYear()}/${pad(d.getMonth() + 1)}/${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
     }
 
     function updateClock() {
@@ -320,17 +365,19 @@
     function updateLockTimeText() {
       document.getElementById('lockTimeText').textContent = '上鎖時間：' + formatROC(lockDateObj);
     }
+    function updateQueryInputs() {
+      document.getElementById('startDate').value = formatSlashDate(startDateObj);
+      document.getElementById('endDate').value = formatSlashDate(endDateObj);
+    }
 
     function toggleMenu(open) {
       document.getElementById('sideMenu').classList.toggle('open', open);
       document.getElementById('menuBackdrop').classList.toggle('open', open);
     }
-
     function showPage(id) {
       document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
       document.getElementById(id).classList.add('active');
     }
-
     function setLockState(lock) {
       if (isLocked === lock) return;
       isLocked = lock;
@@ -348,7 +395,6 @@
         manualLogs.push({ category: '解鎖', title: '事件：解鎖成功', date: new Date() });
       }
     }
-
     function goHomeLocked() {
       isLocked = true;
       document.getElementById('homePage').classList.remove('unlocked');
@@ -356,34 +402,13 @@
       showPage('homePage');
       toggleMenu(false);
     }
-
     function manualAction(lock, title) {
       setLockState(lock);
-      if (lock) {
-        manualLogs[manualLogs.length - 1] = { category: '上鎖', title, date: new Date() };
-      }
+      if (lock) manualLogs[manualLogs.length - 1] = { category: '上鎖', title, date: new Date() };
       showPage('homePage');
       toggleMenu(false);
     }
-
-    function openQueryPage() {
-      showPage('queryPage');
-      toggleMenu(false);
-    }
-
-    function openLockTimeModal() {
-      document.getElementById('customLockInput').value = toInputLocal(lockDateObj);
-      document.getElementById('lockTimeModal').classList.add('open');
-    }
-    function setLockNow() {
-      document.getElementById('customLockInput').value = toInputLocal(new Date());
-    }
-    function saveLockTime() {
-      const val = document.getElementById('customLockInput').value;
-      if (val) lockDateObj = new Date(val);
-      updateLockTimeText();
-      document.getElementById('lockTimeModal').classList.remove('open');
-    }
+    function openQueryPage() { showPage('queryPage'); toggleMenu(false); }
 
     function openCatModal() { document.getElementById('catModal').classList.add('open'); }
     function closeCatModal() { document.getElementById('catModal').classList.remove('open'); }
@@ -393,11 +418,99 @@
       closeCatModal();
     }
 
+    /* 建立底部四欄滾輪選項 */
+    function initWheelColumns() {
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const wDate = document.getElementById('wDate');
+      wDate.innerHTML = '';
+      wheelDates.length = 0;
+      for (let i = -90; i <= 30; i++) {
+        const d = new Date(today.getTime() + i * 86400000);
+        wheelDates.push(d);
+        const div = document.createElement('div');
+        div.className = 'wheel-item';
+        div.textContent = i === 0 ? '今天' : `${d.getMonth() + 1}月${d.getDate()}日 ${weekdays[d.getDay()]}`;
+        wDate.appendChild(div);
+      }
+
+      document.getElementById('wAmpm').innerHTML =
+        '<div class="wheel-item">上午</div><div class="wheel-item">下午</div>';
+
+      const wHour = document.getElementById('wHour');
+      wHour.innerHTML = '';
+      for (let h = 1; h <= 12; h++) {
+        const div = document.createElement('div');
+        div.className = 'wheel-item';
+        div.textContent = h;
+        wHour.appendChild(div);
+      }
+
+      const wMin = document.getElementById('wMin');
+      wMin.innerHTML = '';
+      for (let m = 0; m < 60; m++) {
+        const div = document.createElement('div');
+        div.className = 'wheel-item';
+        div.textContent = pad(m);
+        wMin.appendChild(div);
+      }
+    }
+
+    function openWheelPicker(target) {
+      activePickerTarget = target;
+      const d = target === 'lock' ? lockDateObj : (target === 'start' ? startDateObj : endDateObj);
+      document.getElementById('wheelMask').classList.add('open');
+
+      const dZero = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+      let dateIdx = wheelDates.findIndex(x => x.getTime() === dZero);
+      if (dateIdx < 0) dateIdx = 90;
+
+      const hr24 = d.getHours();
+      const ampmIdx = hr24 >= 12 ? 1 : 0;
+      const hr12 = hr24 % 12 === 0 ? 12 : hr24 % 12;
+      const hrIdx = hr12 - 1;
+      const minIdx = d.getMinutes();
+
+      requestAnimationFrame(() => {
+        document.getElementById('wDate').scrollTop = dateIdx * ITEM_H;
+        document.getElementById('wAmpm').scrollTop = ampmIdx * ITEM_H;
+        document.getElementById('wHour').scrollTop = hrIdx * ITEM_H;
+        document.getElementById('wMin').scrollTop = minIdx * ITEM_H;
+      });
+    }
+
+    function closeWheelPicker() {
+      document.getElementById('wheelMask').classList.remove('open');
+      activePickerTarget = null;
+    }
+
+    function confirmWheelPicker() {
+      const dateIdx = Math.max(0, Math.min(wheelDates.length - 1, Math.round(document.getElementById('wDate').scrollTop / ITEM_H)));
+      const ampmIdx = Math.max(0, Math.min(1, Math.round(document.getElementById('wAmpm').scrollTop / ITEM_H)));
+      const hrIdx = Math.max(0, Math.min(11, Math.round(document.getElementById('wHour').scrollTop / ITEM_H)));
+      const minIdx = Math.max(0, Math.min(59, Math.round(document.getElementById('wMin').scrollTop / ITEM_H)));
+
+      const baseD = wheelDates[dateIdx];
+      let hr24 = (hrIdx + 1) % 12;
+      if (ampmIdx === 1) hr24 += 12;
+
+      const newDate = new Date(baseD.getFullYear(), baseD.getMonth(), baseD.getDate(), hr24, minIdx, 8);
+      if (activePickerTarget === 'lock') {
+        lockDateObj = newDate;
+        updateLockTimeText();
+      } else if (activePickerTarget === 'start') {
+        startDateObj = newDate;
+        updateQueryInputs();
+      } else if (activePickerTarget === 'end') {
+        endDateObj = newDate;
+        updateQueryInputs();
+      }
+      closeWheelPicker();
+    }
+
     function performQuery() {
-      const sVal = document.getElementById('startDate').value;
-      const eVal = document.getElementById('endDate').value;
-      const start = sVal ? new Date(sVal) : new Date(Date.now() - 7 * 86400000);
-      const end = eVal ? new Date(eVal) : new Date();
+      const start = startDateObj;
+      const end = endDateObj;
       let entries = [];
 
       manualLogs.forEach(log => {
@@ -449,10 +562,8 @@
     }
 
     (function init() {
-      const now = new Date();
-      const weekAgo = new Date(now.getTime() - 7 * 86400000);
-      document.getElementById('startDate').value = toInputLocal(weekAgo);
-      document.getElementById('endDate').value = toInputLocal(now);
+      initWheelColumns();
+      updateQueryInputs();
       updateLockTimeText();
       updateClock();
       setInterval(updateClock, 1000);
