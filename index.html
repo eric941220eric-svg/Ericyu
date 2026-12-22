@@ -9,14 +9,13 @@
   <link rel="manifest" href="manifest.json" />
   <title>國軍 MDM</title>
   <style>
-    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     html, body {
       margin: 0; padding: 0; width: 100%; height: 100%;
       overflow: hidden; background: #000;
       font-family: -apple-system, BlinkMacSystemFont, "PingFang TC", "Helvetica Neue", sans-serif;
     }
 
-    /* 主容器 */
     .app-root { position: relative; width: 100%; height: 100%; overflow: hidden; }
 
     /* 側邊滑出選單 */
@@ -52,8 +51,7 @@
     .page { position: absolute; inset: 0; width: 100%; height: 100%; display: none; }
     .page.active { display: flex; flex-direction: column; }
 
-    .home-page { background: #35c735; align-items: center; justify-content: center; }
-    .home-page.unlocked { background: #fc2147; }
+    .home-page { background: #000; align-items: center; justify-content: center; }
 
     .home-stage {
       position: relative; width: 100%; height: 100%;
@@ -68,7 +66,7 @@
       width: 100%; height: 100%; object-fit: contain; display: block;
     }
 
-    /* 透明熱區與動態時間遮罩 */
+    /* 透明熱區與動態時間遮罩（已修正寬度與底色） */
     .hotspot { position: absolute; background: transparent; }
     .hs-menu { top: 2.5%; left: 1%; width: 18%; height: 8%; }
     .hs-lock { top: 49.5%; left: 8%; width: 84%; height: 6%; }
@@ -76,19 +74,19 @@
 
     .clock-overlay {
       position: absolute; left: 50%; transform: translate(-50%, -50%);
-      width: 92%; text-align: center;
+      width: 82%; text-align: center;
       font-weight: 700; color: #000; font-variant-numeric: tabular-nums;
       letter-spacing: -0.5px; line-height: 1.15;
-      background: #35c735; padding: 2px 0;
+      background: #33d033; padding: 3px 0;
     }
     .home-page.unlocked .clock-overlay { background: #fc2147; top: 45.8%; }
-    .home-page:not(.unlocked) .clock-overlay { top: 46.0%; }
+    .home-page:not(.unlocked) .clock-overlay { top: 45.6%; }
 
     .lock-time-overlay {
-      position: absolute; top: 88.0%; left: 50%; transform: translate(-50%, -50%);
-      width: 86%; text-align: center;
-      font-size: 18px; color: #000; font-variant-numeric: tabular-nums;
-      background: #35c735; padding: 4px 0;
+      position: absolute; top: 84.5%; left: 50%; transform: translate(-50%, -50%);
+      width: 80%; text-align: center;
+      font-size: 16px; color: #000; font-variant-numeric: tabular-nums;
+      background: #33d033; padding: 3px 0;
     }
     .home-page.unlocked .lock-time-overlay { display: none; }
 
@@ -102,10 +100,12 @@
       width: 88%; max-width: 340px; background: #f5f5f5;
       border-radius: 20px; padding: 18px; color: #000;
     }
-    .sheet-card h3 { margin: 0 0 12px; font-size: 19px; }
+    .sheet-card h3 { margin: 0 0 8px; font-size: 19px; }
+    .sheet-hint { font-size: 13px; color: #666; margin-bottom: 10px; }
     .sheet-card input {
       width: 100%; font-size: 16px; padding: 10px; border-radius: 10px;
       border: 1px solid #ccc; background: #fff; margin-bottom: 12px;
+      font-variant-numeric: tabular-nums; user-select: text;
     }
     .sheet-btns { display: flex; gap: 10px; justify-content: flex-end; }
     .btn-primary, .btn-cancel {
@@ -136,12 +136,13 @@
       font-size: 17px; font-weight: 500; width: 110px; height: 40px;
     }
     .ver-info { text-align: right; color: #40949e; font-size: 15px; line-height: 1.3; }
-    .date-label { font-size: 17px; margin: 8px 0; }
+    .date-label { font-size: 16px; margin: 8px 0; color: #333; }
     .date-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
     .date-row span { width: 38px; text-align: right; font-size: 17px; }
     .date-input {
-      flex: 1; border: 1px solid #e0e0e0; border-radius: 4px;
-      padding: 8px 10px; font-size: 15px; background: #fff; color: #000;
+      flex: 1; border: 1px solid #d0d0d0; border-radius: 6px;
+      padding: 9px 10px; font-size: 16px; background: #fff; color: #000;
+      font-variant-numeric: tabular-nums; user-select: text;
     }
     .query-btn-row { display: flex; justify-content: flex-end; margin-top: 6px; }
     .query-submit {
@@ -172,10 +173,8 @@
 </head>
 <body>
   <div class="app-root">
-    <!-- 側邊滑出選單遮罩 -->
     <div class="menu-backdrop" id="menuBackdrop" onclick="toggleMenu(false)"></div>
 
-    <!-- 側邊滑出選單 -->
     <nav class="side-menu" id="sideMenu">
       <div class="menu-header" onclick="goHomeLocked()">國軍MDM</div>
       <div class="menu-section">上鎖</div>
@@ -217,21 +216,19 @@
       <div class="menu-item">疑難雜症</div>
     </nav>
 
-    <!-- 主畫面 -->
     <section class="page home-page active" id="homePage">
       <div class="home-stage">
         <div class="home-img-wrap" id="imgWrap">
           <img id="bgImage" src="IMG_7881.jpg" alt="MDM" />
           <div class="hotspot hs-menu" onclick="toggleMenu(true)"></div>
-          <div class="clock-overlay" id="clockText">115/12/22 15:41:00</div>
+          <div class="clock-overlay" id="clockText">115/12/22 16:47:00</div>
           <div class="hotspot hs-lock" onclick="setLockState(true)"></div>
           <div class="hotspot hs-unlock" onclick="setLockState(false)"></div>
-          <div class="lock-time-overlay" id="lockTimeText" onclick="openLockTimeModal()">上鎖時間：115/12/22 15:41:00</div>
+          <div class="lock-time-overlay" id="lockTimeText" onclick="openLockTimeModal()">上鎖時間：115/12/22 16:47:00</div>
         </div>
       </div>
     </section>
 
-    <!-- 紀錄-查詢頁 -->
     <section class="page query-page" id="queryPage">
       <div class="nav-bar">
         <div class="nav-menu-btn" onclick="toggleMenu(true)">≡</div>
@@ -245,14 +242,14 @@
           </div>
           <div class="ver-info">iOS:26.7.3<br />MDM:9.1</div>
         </div>
-        <div class="date-label">請輸入起迄日期查詢：</div>
+        <div class="date-label">請直接輸入起迄日期 (例 2026-12-22 16:47:00)：</div>
         <div class="date-row">
           <span>起：</span>
-          <input type="datetime-local" id="startDate" class="date-input" step="1" />
+          <input type="text" id="startDate" class="date-input" placeholder="YYYY-MM-DD HH:mm:ss" />
         </div>
         <div class="date-row">
           <span>迄：</span>
-          <input type="datetime-local" id="endDate" class="date-input" step="1" />
+          <input type="text" id="endDate" class="date-input" placeholder="YYYY-MM-DD HH:mm:ss" />
         </div>
         <div class="query-btn-row">
           <button class="query-submit" onclick="performQuery()">查詢</button>
@@ -261,11 +258,11 @@
       <div class="query-list" id="queryList"></div>
     </section>
 
-    <!-- 修改上鎖時間彈窗 -->
     <div class="modal-mask" id="lockTimeModal">
       <div class="sheet-card">
         <h3>修改上鎖時間</h3>
-        <input type="datetime-local" id="customLockInput" step="1" />
+        <div class="sheet-hint">直接輸入格式：YYYY-MM-DD HH:mm:ss</div>
+        <input type="text" id="customLockInput" placeholder="2026-12-22 16:47:00" />
         <div class="sheet-btns">
           <button class="btn-cancel" onclick="setLockNow()">現在時間</button>
           <button class="btn-primary" onclick="saveLockTime()">完成</button>
@@ -273,7 +270,6 @@
       </div>
     </div>
 
-    <!-- 分類選擇卡片彈窗 -->
     <div class="modal-mask" id="catModal" onclick="if(event.target===this) closeCatModal()">
       <div class="cat-modal">
         <div class="cat-modal-title">提示</div>
@@ -302,8 +298,11 @@
     function formatLogDate(d) {
       return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
     }
-    function toInputLocal(d) {
-      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+    function parseInputDate(str) {
+      if (!str) return null;
+      const normalized = str.trim().replace(/\//g, '-').replace(' ', 'T');
+      const d = new Date(normalized);
+      return isNaN(d.getTime()) ? null : d;
     }
 
     function updateClock() {
@@ -312,8 +311,8 @@
       const wrap = document.getElementById('imgWrap');
       if (wrap) {
         const w = wrap.clientWidth;
-        document.getElementById('clockText').style.fontSize = Math.max(22, Math.floor(w * 0.082)) + 'px';
-        document.getElementById('lockTimeText').style.fontSize = Math.max(14, Math.floor(w * 0.048)) + 'px';
+        document.getElementById('clockText').style.fontSize = Math.max(20, Math.floor(w * 0.076)) + 'px';
+        document.getElementById('lockTimeText').style.fontSize = Math.max(13, Math.floor(w * 0.044)) + 'px';
       }
     }
     function updateLockTimeText() {
@@ -371,15 +370,15 @@
     }
 
     function openLockTimeModal() {
-      document.getElementById('customLockInput').value = toInputLocal(lockDateObj);
+      document.getElementById('customLockInput').value = formatLogDate(lockDateObj);
       document.getElementById('lockTimeModal').classList.add('open');
     }
     function setLockNow() {
-      document.getElementById('customLockInput').value = toInputLocal(new Date());
+      document.getElementById('customLockInput').value = formatLogDate(new Date());
     }
     function saveLockTime() {
-      const val = document.getElementById('customLockInput').value;
-      if (val) lockDateObj = new Date(val);
+      const parsed = parseInputDate(document.getElementById('customLockInput').value);
+      if (parsed) lockDateObj = parsed;
       updateLockTimeText();
       document.getElementById('lockTimeModal').classList.remove('open');
     }
@@ -393,18 +392,14 @@
     }
 
     function performQuery() {
-      const sVal = document.getElementById('startDate').value;
-      const eVal = document.getElementById('endDate').value;
-      const start = sVal ? new Date(sVal) : new Date(Date.now() - 7 * 86400000);
-      const end = eVal ? new Date(eVal) : new Date();
+      const start = parseInputDate(document.getElementById('startDate').value) || new Date(Date.now() - 7 * 86400000);
+      const end = parseInputDate(document.getElementById('endDate').value) || new Date();
       let entries = [];
 
-      // 加入手動紀錄
       manualLogs.forEach(log => {
         if (log.date >= start && log.date <= end) entries.push({ ...log });
       });
 
-      // 掃描區間，產生每週日 18:00~20:00 上鎖與週五解鎖範例
       const cur = new Date(start.getFullYear(), start.getMonth(), start.getDate());
       const last = new Date(end.getFullYear(), end.getMonth(), end.getDate());
       while (cur <= last) {
@@ -449,12 +444,11 @@
       `).join('');
     }
 
-    // 初始化
     (function init() {
       const now = new Date();
       const weekAgo = new Date(now.getTime() - 7 * 86400000);
-      document.getElementById('startDate').value = toInputLocal(weekAgo);
-      document.getElementById('endDate').value = toInputLocal(now);
+      document.getElementById('startDate').value = formatLogDate(weekAgo);
+      document.getElementById('endDate').value = formatLogDate(now);
       updateLockTimeText();
       updateClock();
       setInterval(updateClock, 1000);
