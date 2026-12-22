@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="國軍MDM" />
+  <link rel="manifest" href="manifest.json" />
+  <title>國軍 MDM</title>
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      overflow: hidden; background: #000;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang TC", "Helvetica Neue", sans-serif;
+    }
+
+    /* 主容器 */
+    .app-root { position: relative; width: 100%; height: 100%; overflow: hidden; }
+
+    /* 側邊滑出選單 */
+    .side-menu {
+      position: absolute; top: 0; left: 0; width: 88%; height: 100%;
+      background: #fff; z-index: 10; overflow-y: auto;
+      transform: translateX(-100%); transition: transform 0.25s ease;
+      box-shadow: 2px 0 14px rgba(0,0,0,0.35);
+      padding-bottom: calc(env(safe-area-inset-bottom) + 24px);
+    }
+    .side-menu.open { transform: translateX(0); }
+    .menu-backdrop {
+      position: absolute; inset: 0; background: rgba(0,0,0,0.35);
+      z-index: 9; display: none;
+    }
+    .menu-backdrop.open { display: block; }
+    .menu-header {
+      background: #243b4d; color: #b8b8b8; font-size: 19px; font-weight: 700;
+      padding: calc(env(safe-area-inset-top) + 18px) 18px 14px 18px;
+      cursor: default;
+    }
+    .menu-section {
+      background: #334a5e; color: #fff; font-size: 17px; font-weight: 500;
+      padding: 11px 18px;
+    }
+    .menu-item {
+      padding: 14px 22px; font-size: 17px; color: #111;
+      border-bottom: 1px solid #e6e6e6; background: #fff;
+    }
+    .menu-item.disabled { color: #a6a6a6; }
+
+    /* 主畫面 */
+    .page { position: absolute; inset: 0; width: 100%; height: 100%; display: none; }
+    .page.active { display: flex; flex-direction: column; }
+
+    .home-page { background: #35c735; align-items: center; justify-content: center; }
+    .home-page.unlocked { background: #fc2147; }
+
+    .home-stage {
+      position: relative; width: 100%; height: 100%;
+      display: flex; align-items: center; justify-content: center;
+      background: #000;
+    }
+    .home-img-wrap {
+      position: relative; width: 100%; max-height: 100%;
+      aspect-ratio: 9 / 19.5; display: flex; align-items: center; justify-content: center;
+    }
+    .home-img-wrap img {
+      width: 100%; height: 100%; object-fit: contain; display: block;
+    }
+
+    /* 透明熱區與動態時間遮罩 */
+    .hotspot { position: absolute; background: transparent; }
+    .hs-menu { top: 2.5%; left: 1%; width: 18%; height: 8%; }
+    .hs-lock { top: 49.5%; left: 8%; width: 84%; height: 6%; }
+    .hs-unlock { top: 57.5%; left: 8%; width: 84%; height: 6%; }
+
+    .clock-overlay {
+      position: absolute; left: 50%; transform: translate(-50%, -50%);
+      width: 92%; text-align: center;
+      font-weight: 700; color: #000; font-variant-numeric: tabular-nums;
+      letter-spacing: -0.5px; line-height: 1.15;
+      background: #35c735; padding: 2px 0;
+    }
+    .home-page.unlocked .clock-overlay { background: #fc2147; top: 45.8%; }
+    .home-page:not(.unlocked) .clock-overlay { top: 46.0%; }
+
+    .lock-time-overlay {
+      position: absolute; top: 88.0%; left: 50%; transform: translate(-50%, -50%);
+      width: 86%; text-align: center;
+      font-size: 18px; color: #000; font-variant-numeric: tabular-nums;
+      background: #35c735; padding: 4px 0;
+    }
+    .home-page.unlocked .lock-time-overlay { display: none; }
+
+    /* 修改上鎖時間彈窗 */
+    .modal-mask {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.4);
+      z-index: 50; display: none; align-items: center; justify-content: center;
+    }
+    .modal-mask.open { display: flex; }
+    .sheet-card {
+      width: 88%; max-width: 340px; background: #f5f5f5;
+      border-radius: 20px; padding: 18px; color: #000;
+    }
+    .sheet-card h3 { margin: 0 0 12px; font-size: 19px; }
+    .sheet-card input {
+      width: 100%; font-size: 16px; padding: 10px; border-radius: 10px;
+      border: 1px solid #ccc; background: #fff; margin-bottom: 12px;
+    }
+    .sheet-btns { display: flex; gap: 10px; justify-content: flex-end; }
+    .btn-primary, .btn-cancel {
+      border: none; border-radius: 10px; padding: 10px 16px; font-size: 16px; font-weight: 600;
+    }
+    .btn-primary { background: #147af5; color: #fff; }
+    .btn-cancel { background: #e0e0e0; color: #111; }
+
+    /* 紀錄-查詢頁面 */
+    .query-page { background: #fff; color: #000; }
+    .nav-bar {
+      background: #000; color: #fff;
+      padding: calc(env(safe-area-inset-top) + 6px) 14px 10px;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .nav-menu-btn {
+      width: 42px; height: 42px; border-radius: 50%;
+      background: #292929; border: 1px solid #595959;
+      color: #fff; font-size: 20px; display: flex; align-items: center; justify-content: center;
+    }
+    .nav-title { font-size: 20px; font-weight: 600; flex: 1; text-align: center; margin-right: 42px; }
+
+    .query-form { padding: 14px 18px 10px; border-bottom: 1px solid #e0e0e0; background: #fff; }
+    .form-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px; }
+    .cat-row { display: flex; align-items: center; gap: 10px; font-size: 18px; }
+    .cat-btn {
+      background: #f5f5f5; color: #147af5; border: none; border-radius: 6px;
+      font-size: 17px; font-weight: 500; width: 110px; height: 40px;
+    }
+    .ver-info { text-align: right; color: #40949e; font-size: 15px; line-height: 1.3; }
+    .date-label { font-size: 17px; margin: 8px 0; }
+    .date-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+    .date-row span { width: 38px; text-align: right; font-size: 17px; }
+    .date-input {
+      flex: 1; border: 1px solid #e0e0e0; border-radius: 4px;
+      padding: 8px 10px; font-size: 15px; background: #fff; color: #000;
+    }
+    .query-btn-row { display: flex; justify-content: flex-end; margin-top: 6px; }
+    .query-submit {
+      width: 106px; height: 42px; background: #fff; color: #147af5;
+      border: 1px solid #ccc; border-radius: 6px; font-size: 17px;
+    }
+
+    .query-list { flex: 1; overflow-y: auto; background: #fff; padding-bottom: 40px; }
+    .log-item { padding: 14px 18px; border-bottom: 1px solid #e0e0e0; }
+    .log-title { color: #c72929; font-size: 17px; margin-bottom: 5px; }
+    .log-meta { color: #000; font-size: 16px; font-variant-numeric: tabular-nums; margin-bottom: 3px; }
+    .empty-msg { padding: 24px; color: #888; font-size: 16px; }
+
+    /* 置中分類卡片彈窗 */
+    .cat-modal {
+      width: 310px; max-width: 86%; background: rgba(245,245,245,0.97);
+      border-radius: 32px; padding: 22px 18px;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.22);
+    }
+    .cat-modal-title { font-size: 20px; font-weight: 600; margin: 0 0 6px 8px; }
+    .cat-modal-sub { font-size: 16px; color: #262626; margin: 0 0 14px 8px; }
+    .cat-pill {
+      width: 100%; height: 50px; border-radius: 25px; border: none;
+      background: #e0e0e0; color: #000; font-size: 18px; font-weight: 500;
+      margin-bottom: 10px; display: block;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-root">
+    <!-- 側邊滑出選單遮罩 -->
+    <div class="menu-backdrop" id="menuBackdrop" onclick="toggleMenu(false)"></div>
+
+    <!-- 側邊滑出選單 -->
+    <nav class="side-menu" id="sideMenu">
+      <div class="menu-header" onclick="goHomeLocked()">國軍MDM</div>
+      <div class="menu-section">上鎖</div>
+      <div class="menu-item" onclick="manualAction(true,'上鎖：常駐營區')">常駐營區</div>
+      <div class="menu-item" onclick="manualAction(true,'上鎖：出差 (WiFi)')">出差 (WiFi)</div>
+      <div class="menu-item" onclick="manualAction(true,'上鎖：出差 (QRCode)')">出差 (QRCode)</div>
+      <div class="menu-item" onclick="manualAction(true,'上鎖：近期到訪營區')">近期到訪營區</div>
+      <div class="menu-item" onclick="manualAction(true,'上鎖：船艦模式')">船艦模式</div>
+      <div class="menu-item" onclick="manualAction(true,'上鎖：任務模式')">任務模式</div>
+      <div class="menu-item disabled">轉換一般營區</div>
+
+      <div class="menu-section">解鎖</div>
+      <div class="menu-item disabled">定點解鎖</div>
+      <div class="menu-item disabled">密碼解鎖</div>
+
+      <div class="menu-section">紀錄</div>
+      <div class="menu-item" onclick="openQueryPage()">查詢</div>
+      <div class="menu-item">上傳 (WiFi)</div>
+
+      <div class="menu-section">註冊與版本檢查更新</div>
+      <div class="menu-item">新版檢查 (WiFi)</div>
+      <div class="menu-item">新版檢查 (民網)</div>
+      <div class="menu-item">版本更新 (民網)</div>
+      <div class="menu-item">更新 MDM 設定 (WiFi)</div>
+      <div class="menu-item">註冊 (WiFi)</div>
+
+      <div class="menu-section">設定</div>
+      <div class="menu-item">上鎖提醒設定</div>
+
+      <div class="menu-section">其它</div>
+      <div class="menu-item">最新消息</div>
+      <div class="menu-item">手機裝置資訊</div>
+      <div class="menu-item">黑名單 APP 查詢</div>
+      <div class="menu-item">定位狀況查詢</div>
+      <div class="menu-item">船艦模式解鎖點列表</div>
+      <div class="menu-item">使用規範</div>
+      <div class="menu-item">隱私權宣告</div>
+      <div class="menu-item">安裝訊息加密軟體</div>
+      <div class="menu-item">疑難雜症</div>
+    </nav>
+
+    <!-- 主畫面 -->
+    <section class="page home-page active" id="homePage">
+      <div class="home-stage">
+        <div class="home-img-wrap" id="imgWrap">
+          <img id="bgImage" src="IMG_7881.jpg" alt="MDM" />
+          <div class="hotspot hs-menu" onclick="toggleMenu(true)"></div>
+          <div class="clock-overlay" id="clockText">115/12/22 15:41:00</div>
+          <div class="hotspot hs-lock" onclick="setLockState(true)"></div>
+          <div class="hotspot hs-unlock" onclick="setLockState(false)"></div>
+          <div class="lock-time-overlay" id="lockTimeText" onclick="openLockTimeModal()">上鎖時間：115/12/22 15:41:00</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 紀錄-查詢頁 -->
+    <section class="page query-page" id="queryPage">
+      <div class="nav-bar">
+        <div class="nav-menu-btn" onclick="toggleMenu(true)">≡</div>
+        <div class="nav-title">紀錄-查詢</div>
+      </div>
+      <div class="query-form">
+        <div class="form-top">
+          <div class="cat-row">
+            <span>分類：</span>
+            <button class="cat-btn" id="catBtn" onclick="openCatModal()">全部</button>
+          </div>
+          <div class="ver-info">iOS:26.7.3<br />MDM:9.1</div>
+        </div>
+        <div class="date-label">請輸入起迄日期查詢：</div>
+        <div class="date-row">
+          <span>起：</span>
+          <input type="datetime-local" id="startDate" class="date-input" step="1" />
+        </div>
+        <div class="date-row">
+          <span>迄：</span>
+          <input type="datetime-local" id="endDate" class="date-input" step="1" />
+        </div>
+        <div class="query-btn-row">
+          <button class="query-submit" onclick="performQuery()">查詢</button>
+        </div>
+      </div>
+      <div class="query-list" id="queryList"></div>
+    </section>
+
+    <!-- 修改上鎖時間彈窗 -->
+    <div class="modal-mask" id="lockTimeModal">
+      <div class="sheet-card">
+        <h3>修改上鎖時間</h3>
+        <input type="datetime-local" id="customLockInput" step="1" />
+        <div class="sheet-btns">
+          <button class="btn-cancel" onclick="setLockNow()">現在時間</button>
+          <button class="btn-primary" onclick="saveLockTime()">完成</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 分類選擇卡片彈窗 -->
+    <div class="modal-mask" id="catModal" onclick="if(event.target===this) closeCatModal()">
+      <div class="cat-modal">
+        <div class="cat-modal-title">提示</div>
+        <div class="cat-modal-sub">請選擇欲查詢類別：</div>
+        <button class="cat-pill" onclick="selectCat('全部')">全部</button>
+        <button class="cat-pill" onclick="selectCat('上鎖')">上鎖</button>
+        <button class="cat-pill" onclick="selectCat('解鎖')">解鎖</button>
+        <button class="cat-pill" onclick="selectCat('提醒注意')">提醒注意</button>
+        <button class="cat-pill" onclick="selectCat('運作狀態')">運作狀態</button>
+        <button class="cat-pill" onclick="closeCatModal()">取 消</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let isLocked = true;
+    let lockDateObj = new Date();
+    let selectedCategory = '全部';
+    const manualLogs = [];
+
+    function pad(n) { return String(n).padStart(2, '0'); }
+    function formatROC(d) {
+      const y = d.getFullYear() - 1911;
+      return `${y}/${pad(d.getMonth() + 1)}/${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+    }
+    function formatLogDate(d) {
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+    }
+    function toInputLocal(d) {
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+    }
+
+    function updateClock() {
+      const now = new Date();
+      document.getElementById('clockText').textContent = formatROC(now);
+      const wrap = document.getElementById('imgWrap');
+      if (wrap) {
+        const w = wrap.clientWidth;
+        document.getElementById('clockText').style.fontSize = Math.max(22, Math.floor(w * 0.082)) + 'px';
+        document.getElementById('lockTimeText').style.fontSize = Math.max(14, Math.floor(w * 0.048)) + 'px';
+      }
+    }
+    function updateLockTimeText() {
+      document.getElementById('lockTimeText').textContent = '上鎖時間：' + formatROC(lockDateObj);
+    }
+
+    function toggleMenu(open) {
+      document.getElementById('sideMenu').classList.toggle('open', open);
+      document.getElementById('menuBackdrop').classList.toggle('open', open);
+    }
+
+    function showPage(id) {
+      document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+      document.getElementById(id).classList.add('active');
+    }
+
+    function setLockState(lock) {
+      if (isLocked === lock) return;
+      isLocked = lock;
+      const home = document.getElementById('homePage');
+      const img = document.getElementById('bgImage');
+      if (lock) {
+        home.classList.remove('unlocked');
+        img.src = 'IMG_7881.jpg';
+        lockDateObj = new Date();
+        updateLockTimeText();
+        manualLogs.push({ category: '上鎖', title: '上鎖：常駐營區', date: new Date() });
+      } else {
+        home.classList.add('unlocked');
+        img.src = 'IMG_7897.jpg';
+        manualLogs.push({ category: '解鎖', title: '事件：解鎖成功', date: new Date() });
+      }
+    }
+
+    function goHomeLocked() {
+      isLocked = true;
+      document.getElementById('homePage').classList.remove('unlocked');
+      document.getElementById('bgImage').src = 'IMG_7881.jpg';
+      showPage('homePage');
+      toggleMenu(false);
+    }
+
+    function manualAction(lock, title) {
+      setLockState(lock);
+      if (lock) {
+        manualLogs[manualLogs.length - 1] = { category: '上鎖', title, date: new Date() };
+      }
+      showPage('homePage');
+      toggleMenu(false);
+    }
+
+    function openQueryPage() {
+      showPage('queryPage');
+      toggleMenu(false);
+    }
+
+    function openLockTimeModal() {
+      document.getElementById('customLockInput').value = toInputLocal(lockDateObj);
+      document.getElementById('lockTimeModal').classList.add('open');
+    }
+    function setLockNow() {
+      document.getElementById('customLockInput').value = toInputLocal(new Date());
+    }
+    function saveLockTime() {
+      const val = document.getElementById('customLockInput').value;
+      if (val) lockDateObj = new Date(val);
+      updateLockTimeText();
+      document.getElementById('lockTimeModal').classList.remove('open');
+    }
+
+    function openCatModal() { document.getElementById('catModal').classList.add('open'); }
+    function closeCatModal() { document.getElementById('catModal').classList.remove('open'); }
+    function selectCat(cat) {
+      selectedCategory = cat;
+      document.getElementById('catBtn').textContent = cat;
+      closeCatModal();
+    }
+
+    function performQuery() {
+      const sVal = document.getElementById('startDate').value;
+      const eVal = document.getElementById('endDate').value;
+      const start = sVal ? new Date(sVal) : new Date(Date.now() - 7 * 86400000);
+      const end = eVal ? new Date(eVal) : new Date();
+      let entries = [];
+
+      // 加入手動紀錄
+      manualLogs.forEach(log => {
+        if (log.date >= start && log.date <= end) entries.push({ ...log });
+      });
+
+      // 掃描區間，產生每週日 18:00~20:00 上鎖與週五解鎖範例
+      const cur = new Date(start.getFullYear(), start.getMonth(), start.getDate());
+      const last = new Date(end.getFullYear(), end.getMonth(), end.getDate());
+      while (cur <= last) {
+        const wd = cur.getDay();
+        if (wd === 0) {
+          const lh = 18 + Math.floor(Math.random() * 2);
+          const lm = 5 + Math.floor(Math.random() * 50);
+          const ls = 10 + Math.floor(Math.random() * 48);
+          const lockD = new Date(cur.getFullYear(), cur.getMonth(), cur.getDate(), lh, lm, ls);
+          if (lockD >= start && lockD <= end) {
+            entries.push({ category: '上鎖', title: '上鎖：常駐營區', date: lockD });
+            const startD = new Date(lockD.getTime() - (10 + Math.floor(Math.random() * 15)) * 1000);
+            entries.push({ category: '運作狀態', title: '事件：MDM已啟動(狀態:未上鎖)', date: startD });
+          }
+        } else if (wd === 5) {
+          const unD = new Date(cur.getFullYear(), cur.getMonth(), cur.getDate(), 18, 45, 52);
+          if (unD >= start && unD <= end) {
+            entries.push({ category: '解鎖', title: '事件：解鎖成功', date: unD });
+            entries.push({ category: '解鎖', title: '事件：開始解鎖 (快速)', date: new Date(unD.getTime() - 9000) });
+          }
+        }
+        cur.setDate(cur.getDate() + 1);
+      }
+
+      if (selectedCategory !== '全部') {
+        entries = entries.filter(e => e.category === selectedCategory);
+      }
+      entries.sort((a, b) => b.date - a.date);
+
+      const listEl = document.getElementById('queryList');
+      if (entries.length === 0) {
+        listEl.innerHTML = '<div class="empty-msg">此區間與分類查無紀錄</div>';
+        return;
+      }
+      const startNum = 1210;
+      listEl.innerHTML = entries.map((e, i) => `
+        <div class="log-item">
+          <div class="log-title">${Math.max(1, startNum - i)}. ${e.title}</div>
+          <div class="log-meta">時間：${formatLogDate(e.date)}</div>
+          <div class="log-meta">狀態：未上傳</div>
+        </div>
+      `).join('');
+    }
+
+    // 初始化
+    (function init() {
+      const now = new Date();
+      const weekAgo = new Date(now.getTime() - 7 * 86400000);
+      document.getElementById('startDate').value = toInputLocal(weekAgo);
+      document.getElementById('endDate').value = toInputLocal(now);
+      updateLockTimeText();
+      updateClock();
+      setInterval(updateClock, 1000);
+      window.addEventListener('resize', updateClock);
+    })();
+  </script>
+</body>
+</html>
